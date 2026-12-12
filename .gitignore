@@ -1,6 +1,8 @@
-# MATLAB temporary / autosave files
+# MATLAB / Simulink temporary & build cache files
 *.asv
 *.m~
+*.slxc
+slprj/
 
 # Python cache
 __pycache__/

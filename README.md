@@ -4,25 +4,29 @@
 
 **An Undergraduate Power Systems Research Simulation Study**
 
-![MATLAB](https://img.shields.io/badge/Simulation-MATLAB%20R2025a-0076A8?style=flat-square)
+![Status](https://img.shields.io/badge/Research%20Status-Ongoing%20%26%20Actively%20Updated-0F766E?style=flat-square)
+![MATLAB](https://img.shields.io/badge/MATLAB%20%26%20Simulink-R2025a-0076A8?style=flat-square)
 ![Python](https://img.shields.io/badge/Verification-Python%203.10%2B-3776AB?style=flat-square)
 ![System](https://img.shields.io/badge/Microgrid-100%20kVA%20%7C%2050%20Hz%20%7C%20400%20V-2E8B57?style=flat-square)
 ![BESS](https://img.shields.io/badge/BESS-50%20kWh%20%7C%20SOC%2020%E2%80%9390%25-D97706?style=flat-square)
 ![Report](https://img.shields.io/badge/Technical%20Report-PDF%20Available-B91C1C?style=flat-square)
 
-[Abstract](#abstract) • [Architecture](#1-system-architecture) • [Control & Math](#2-control-topologies--mathematical-formulation) • [Scenarios](#3-simulation-scenarios--validation) • [Results](#4-simulation-results--visualizations) • [Comparison](#5-quantitative-performance-comparison) • [Reproducibility](#7-how-to-run) • [Report](Report/project_report.pdf)
+[Abstract](#abstract) • [Architecture](#1-system-architecture) • [Simulink Diagrams](#2-simulink-implementation--block-diagrams) • [Control & Math](#3-control-topologies--mathematical-formulation) • [Scenarios](#4-simulation-scenarios--validation) • [Results](#5-simulation-results--visualizations) • [Comparison](#6-quantitative-performance-comparison) • [Ongoing Work](#7-preliminary-findings-limitations--ongoing-research) • [How to Run](#8-how-to-run) • [Report](Report/project_report.pdf)
 
 </div>
+
+> [!NOTE]
+> **Ongoing Research Project:** This repository documents an **active, ongoing undergraduate research project** on Grid-Forming (GFM) control and Energy Management Systems (EMS) for community microgrids. Code, Simulink models, scenarios, and analyses will continue to be updated as research progresses (e.g., secondary restoration, SOC-adaptive inertia, and multi-inverter EMS coordination).
 
 ---
 
 ## Abstract
 
-As inverter-based renewable energy resources displace conventional synchronous generators, islanded microgrids lose natural rotational inertia, exposing autonomous buses to steep **Rates of Change of Frequency (RoCoF)** and rapid frequency excursions during load or generation disturbances. This study develops a reproducible, averaged electromechanical simulation framework in **MATLAB R2025a**—independently cross-checked in **Python** (maximum numerical discrepancy `3.947e-12`)—to compare **Conventional Droop Control (Case A)** against **Droop Control Augmented with Virtual Inertia (Case B)** in a battery-supported `100 kVA`, `50 Hz`, `400 V` islanded AC microgrid.
+As inverter-based renewable energy resources displace conventional synchronous generators, islanded microgrids lose natural rotational inertia, exposing autonomous buses to steep **Rates of Change of Frequency (RoCoF)** and rapid frequency excursions during load or generation disturbances. This ongoing simulation study establishes a reproducible, averaged electromechanical framework in **MATLAB & Simulink R2025a**—independently verified in **Python** (maximum numerical discrepancy `3.947e-12`)—to compare **Conventional Droop Control (Case A)** against **Droop Control Augmented with Virtual Inertia (Case B)** in a battery-supported `100 kVA`, `50 Hz`, `400 V` islanded AC microgrid.
 
-Using identical steady-state droop slopes (`4%` active, `5%` reactive) and identical disturbance profiles across four operating scenarios, results demonstrate that adding virtual inertia ($H_{\text{virt}} = 3.0\text{ s}$) reduces peak $|\text{RoCoF}|$ by **86.47%–86.48%** (e.g., from `15.231 Hz/s` to `2.060 Hz/s` during a `+25 kW` load step). However, this transient stiffness introduces explicit engineering trade-offs: steady-state settling time increases from `0.085–0.095 s` to `0.740–0.785 s`, and frequency-sensitive loads draw slightly more transient energy (`+0.00004` to `+0.00005 kWh`) from the battery. Furthermore, low State-of-Charge (SOC) testing (`21.5%` initial SOC) confirms that once Battery Management System (BMS) power derating activates near the `20%` SOC floor, virtual inertia cannot compensate for energy exhaustion and frequency support collapses under both controllers.
+Using identical steady-state droop slopes (`4%` active, `5%` reactive) and identical disturbance profiles across four baseline scenarios, results show that adding virtual inertia ($H_{\text{virt}} = 3.0\text{ s}$) reduces peak $|\text{RoCoF}|$ by **86.47%–86.48%** (e.g., from `15.231 Hz/s` to `2.060 Hz/s` during a `+25 kW` load step). However, this transient stiffness introduces clear engineering trade-offs: steady-state settling time increases from `0.085–0.095 s` to `0.740–0.785 s`, and frequency-sensitive loads draw slightly more transient energy (`+0.00004` to `+0.00005 kWh`) from the battery. Furthermore, low State-of-Charge (SOC) testing (`21.5%` initial SOC) confirms that once Battery Management System (BMS) power derating activates near the `20%` SOC floor, virtual inertia cannot compensate for energy exhaustion and frequency support collapses under both controllers.
 
-> **Scope Note:** This is a simulation-based study using an averaged RMS electromechanical model (not hardware-in-the-loop or semiconductor switching validation). Full derivations and discussion are available in [Report/project_report.pdf](Report/project_report.pdf).
+> **Scope Note:** Current results represent an averaged RMS electromechanical simulation study (not hardware-in-the-loop or semiconductor switching validation). Full baseline derivations and discussion are documented in [Report/project_report.pdf](Report/project_report.pdf).
 
 ### Research Questions Investigated
 1. **Primary:** How does virtual inertia-based control compare with conventional droop control in maintaining frequency and voltage stability during disturbances in an islanded microgrid?
@@ -52,19 +56,40 @@ flowchart LR
 
 ### Subsystem Summary
 
-| Component | Implementation | Key Assumptions & Engineering Role |
+| Component | MATLAB / Simulink Implementation | Key Assumptions & Engineering Role |
 | :--- | :--- | :--- |
 | **Solar PV Source** | [`disturbance_scenarios.m`](MATLAB_Scripts/disturbance_scenarios.m) | Profile-driven active power injection ($Q_{\text{pv}} = 0$); enables repeatable step irradiance drops. |
 | **BESS & BMS** | [`battery_model.m`](MATLAB_Scripts/battery_model.m) | Discrete energy-balance SOC tracking with piecewise-linear power derating below `22%` / above `88%` SOC. |
-| **GFM Inverter** | [`microgrid_model.m`](MATLAB_Scripts/microgrid_model.m) | Averaged electromechanical representation ($\eta_{\text{inv}} = 0.96$) establishing bus $f$ and $V$. |
+| **GFM Inverter** | [`microgrid_model.m`](MATLAB_Scripts/microgrid_model.m) / [`microgrid_model.slx`](Simulink_Model/microgrid_model.slx) | Averaged electromechanical representation ($\eta_{\text{inv}} = 0.96$) establishing bus $f$ and $V$. |
 | **Local AC Load** | [`microgrid_model.m`](MATLAB_Scripts/microgrid_model.m) | Linearized frequency- and voltage-dependent load model representing aggregate resistive/motor demand. |
 | **Primary Controllers** | [`droop_controller.m`](MATLAB_Scripts/droop_controller.m), [`virtual_inertia_controller.m`](MATLAB_Scripts/virtual_inertia_controller.m) | Case A vs. Case B sharing identical steady-state droop gains ($m_p = 0.04$, $n_q = 0.05$). |
 
 ---
 
-## 2. Control Topologies & Mathematical Formulation
+## 2. Simulink Implementation & Block Diagrams
 
-### Control Architecture Comparison (Case A vs. Case B)
+In addition to modular MATLAB `.m` scripts, the full microgrid is implemented as an executable Simulink model ([`Simulink_Model/microgrid_model.slx`](Simulink_Model/microgrid_model.slx)) using `ode1` (Forward Euler, `dt = 0.005 s`). Cross-checking Simulink against [`MATLAB_Scripts/microgrid_model.m`](MATLAB_Scripts/microgrid_model.m) on Scenario 1 confirms machine-precision agreement (`max |df| = 4.9738e-14 Hz`, `max |dV| = 5.1159e-13 V`, `max |dSOC| = 5.5511e-16`). See [`Simulink_Model/model_description.md`](Simulink_Model/model_description.md) for signal tables.
+
+<p align="center">
+  <img src="Simulink_Model/simulink_top_level.png" alt="Simulink Top-Level Microgrid Model" width="95%"/>
+</p>
+<p align="center"><em>Diagram 2: Top-level Simulink model (microgrid_model.slx) showing disturbance inputs, AC bus load model, BMS/SOC subsystem, and switchable Case A / Case B controllers.</em></p>
+
+| Case A: Conventional Droop Subsystem | Case B: Virtual Inertia Subsystem |
+| :---: | :---: |
+| <img src="Simulink_Model/simulink_case_a_droop.png" alt="Simulink Case A Droop Controller" width="100%"/> | <img src="Simulink_Model/simulink_case_b_virtual_inertia.png" alt="Simulink Case B Virtual Inertia Controller" width="100%"/> |
+
+| AC Bus & Load Sensitivity Subsystem | Battery & BMS SOC Constraints Subsystem |
+| :---: | :---: |
+| <img src="Simulink_Model/simulink_ac_bus_load.png" alt="Simulink AC Bus Load Model" width="100%"/> | <img src="Simulink_Model/simulink_battery_soc.png" alt="Simulink Battery BMS SOC Model" width="100%"/> |
+
+<p align="center"><em>Diagram 3: Hierarchical Simulink subsystems for Case A, Case B, AC bus load coupling, and BMS SOC constraint enforcement.</em></p>
+
+---
+
+## 3. Control Topologies & Mathematical Formulation
+
+### Signal-Flow Equivalence & Structural Difference
 
 To ensure an unbiased comparison, **Case A** and **Case B** use the exact same $Q$–$V$ reactive droop loop, identical steady-state $P$–$f$ droop slope ($4\%$), and identical battery-saturation deficit routing.
 
@@ -95,7 +120,7 @@ flowchart TD
     end
 ```
 
-<p align="center"><em>Diagram 2: Signal flow comparison between Case A (filtered algebraic droop) and Case B (virtual synchronous swing dynamics).</em></p>
+<p align="center"><em>Diagram 4: Control signal flow comparison between Case A (filtered algebraic droop) and Case B (virtual synchronous swing dynamics).</em></p>
 
 ### Governing Equations (Per-Unit Convention)
 
@@ -125,7 +150,7 @@ $$
 M_{\text{virt}} \frac{d(\Delta\omega_{\text{pu}})}{dt} = \left(P_{\text{ref,pu}} - P_{\text{inv,pu}} - P_{\text{deficit,pu}}\right) - D_{\text{eff,pu}} \Delta\omega_{\text{pu}}
 $$
 
-   *(Note: Setting $D_{\text{extra,pu}} = 0$ gives $D_{\text{eff,pu}} = 25.0\text{ pu/pu}$, guaranteeing identical steady-state droop equilibria between Case A and Case B.)*
+   *(Setting $D_{\text{extra,pu}} = 0$ yields $D_{\text{eff,pu}} = 25.0\text{ pu/pu}$, guaranteeing identical steady-state droop equilibria between Case A and Case B.)*
 
 5. **Discrete Battery State of Charge (SOC)** ($P_{\text{bat}} > 0$ discharging, $P_{\text{bat}} < 0$ charging):
 
@@ -155,7 +180,7 @@ $$
 
 ---
 
-## 3. Simulation Scenarios & Validation
+## 4. Simulation Scenarios & Validation
 
 ### Disturbance Scenarios
 
@@ -172,22 +197,23 @@ $$
 flowchart LR
     M["MATLAB R2025a<br/>main.m (dt = 0.005 s)"] -->|"Exports 12 Time-Series CSVs"| R["Results/scenario_*/<br/>+ metrics_summary.csv"]
     M -->|"Exports 7 Figures"| F["Figures/*.png"]
+    SLX["Simulink microgrid_model.slx<br/>(ode1, dt = 0.005 s)"] -->|"Scenario 1 Match:<br/>4.97e-14 Hz"| M
     R -->|"Independent Check"| P["Python 3.10.5<br/>analyse_results.py<br/>compare_controllers.py"]
     P -->|"Max Discrepancy:<br/>3.947e-12"| V["Verified Tables &<br/>Technical Report PDF"]
 ```
 
-<p align="center"><em>Diagram 3: Reproducible MATLAB simulation and independent Python cross-verification workflow.</em></p>
+<p align="center"><em>Diagram 5: Multi-tool verification pipeline across MATLAB scripts, Simulink, and Python.</em></p>
 
 * **Initial Equilibrium:** `|df(0)| = 0.00e+00 Hz` and `|dV(0)| = 0.00e+00 V` across all runs.
 * **SOC Limit Integrity:** `[20%, 90%]` SOC boundaries satisfied across all 12 simulations (`soc_limits_respected = true`).
 * **Time-Step Sensitivity (`dt = 5 ms` vs. `1 ms` on Scenario 1):** Steady-state deviation $\Delta f_{\max}$ remained identical at `0.48364 Hz` for both controllers; Case B peak $|\text{RoCoF}|$ shifted `< 1%` (`2.0597 -> 2.0786 Hz/s`), while Case A shifted `15.2308 -> 16.3795 Hz/s` due to finite-difference resolution across the fast `30 ms` measurement filter.
-* **Cross-Language Consistency:** Maximum discrepancy between MATLAB and Python metric calculations is `3.947e-12`.
+* **Cross-Language & Simulink Consistency:** Maximum discrepancy between MATLAB and Python metric calculations is `3.947e-12`; Simulink matches MATLAB scripts within `4.9738e-14 Hz`.
 
 ---
 
-## 4. Simulation Results & Visualizations
+## 5. Simulation Results & Visualizations
 
-### 4.1 Frequency & RoCoF Dynamics (Scenarios 1, 2, and 4)
+### 5.1 Frequency & RoCoF Dynamics (Scenarios 1, 2, and 4)
 
 <p align="center">
   <img src="Figures/frequency_response.png" alt="Frequency Response Comparison" width="88%"/>
@@ -203,7 +229,7 @@ flowchart LR
 
 ---
 
-### 4.2 Voltage & Active Power Sharing
+### 5.2 Voltage & Active Power Sharing
 
 <p align="center">
   <img src="Figures/voltage_response.png" alt="Voltage Response Comparison" width="88%"/>
@@ -219,7 +245,7 @@ flowchart LR
 
 ---
 
-### 4.3 Battery State of Charge & Low-SOC Support Limits
+### 5.3 Battery State of Charge & Low-SOC Support Limits
 
 <p align="center">
   <img src="Figures/battery_soc.png" alt="Battery SOC Evolution" width="88%"/>
@@ -235,7 +261,7 @@ flowchart LR
 
 ---
 
-### 4.4 Multi-Metric Performance Summary
+### 5.4 Multi-Metric Performance Summary
 
 <p align="center">
   <img src="Figures/performance_comparison.png" alt="Quantitative Performance Comparison" width="90%"/>
@@ -244,9 +270,9 @@ flowchart LR
 
 ---
 
-## 5. Quantitative Performance Comparison
+## 6. Quantitative Performance Comparison
 
-All metrics below are computed directly from MATLAB outputs and verified in [`Python_Analysis/analyse_results.py`](Python_Analysis/analyse_results.py). Note: because primary droop without secondary AGC settles at a non-zero frequency offset outside $50.0 \pm 0.1\text{ Hz}$, nominal settling time is `N/A`, and steady-state settling time $t_{ss}$ (within $\pm 0.02\text{ Hz}$ of $f_{\text{final}}$ held for $1.0\text{ s}$) is reported.
+All metrics below are computed directly from MATLAB outputs and verified in [`Python_Analysis/analyse_results.py`](Python_Analysis/analyse_results.py). Because primary droop without secondary AGC settles at a non-zero frequency offset outside $50.0 \pm 0.1\text{ Hz}$, nominal settling time is `N/A`, and steady-state settling time $t_{ss}$ (within $\pm 0.02\text{ Hz}$ of $f_{\text{final}}$ held for $1.0\text{ s}$) is reported.
 
 | Scenario | Controller | $\Delta f_{\max}$ (Hz) | Max $\|\text{RoCoF}\|$ (Hz/s) | $t_{ss}$ (s) | $\Delta V_{\max}$ (V) | $\text{SOC}_{\min}$ (%) | $E_{\text{bat}}$ (kWh) | Unserved (kWh) |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -263,32 +289,33 @@ All metrics below are computed directly from MATLAB outputs and verified in [`Py
 | `scenario_4` | Case A (Droop) | `0.5787` | `18.272` | `0.090` | `2.900` | `69.194` | `0.38296` | `0.00000` |
 | `scenario_4` | Case B (Virtual Inertia) | `0.5787` | `2.471` | `0.780` | `2.915` | `69.194` | `0.38301` | `0.00000` |
 
-### Key Trade-Off Summary
+---
+
+## 7. Preliminary Findings, Limitations & Ongoing Research
+
+### Preliminary Findings (Phase 1 Baseline Complete)
 * **RoCoF Protection vs. Settling Time:** Case B cuts $|\text{RoCoF}|$ by `86.47%–86.48%` across every scenario, but increases steady-state settling time roughly 8x (`0.085 s -> 0.740 s` in Scenario 1).
 * **Frequency Stiffness vs. Battery Energy:** Maintaining higher transient frequency during a load rise causes frequency-sensitive loads ($K_{pf} = 1.0$) to absorb slightly more energy, requiring `0.00004–0.00005 kWh` extra battery discharge per event under Case B.
 * **Energy Storage Dominance:** When battery SOC falls into BMS derating (`< 22%`), control tuning alone cannot maintain grid stability.
 
----
-
-## 6. Model Limitations & Future Work
-
-### Limitations
+### Current Model Limitations
 1. **Averaged RMS Inverter Model:** Excludes PWM semiconductor switching harmonics, dead-time effects, and sub-cycle overcurrent saturation.
 2. **Single-Bus Balanced Network:** Assumes decoupled $P$–$f$ and $Q$–$V$ droop (neglecting $R/X$ cross-coupling common in resistive low-voltage feeders).
 3. **Simplified PV & BESS Physics:** Neglects PV DC-link/MPPT dynamics and battery electrochemical voltage sag or thermal aging.
 4. **Equivalent Islanding Approximation:** Scenario 4 models grid disconnection as a net power step without pre-islanding synchronization or breaker transients.
 
-### Future Research Directions
-* Add **secondary AGC restoration** to eliminate steady-state droop offset and restore $50.00\text{ Hz}$.
-* Implement **SOC-adaptive virtual inertia** that scales $H_{\text{virt}}$ down when battery reserves approach $\text{SOC}_{\min}$.
-* Extend to **multi-inverter parallel operation** with virtual impedance loops on resistive distribution lines, followed by Simscape switching and HIL validation.
+### Ongoing Research Roadmap (Planned Updates)
+* [ ] **Secondary EMS Restoration (AGC):** Eliminate steady-state frequency/voltage droop offsets and restore $50.00\text{ Hz}$ / $400.0\text{ V}$.
+* [ ] **SOC-Adaptive Virtual Inertia:** Dynamically schedule $H_{\text{virt}}$ and damping based on battery SOC and $|\text{RoCoF}|$.
+* [ ] **Multi-Inverter Community Microgrid:** Extend to multi-bus feeders with $R/X$ virtual impedance and autonomous EMS dispatch.
+* [ ] **Switching-Level Simscape Electrical Validation:** Compare averaged RMS predictions against three-phase PWM inverter switching models.
 
 ---
 
-## 7. How to Run
+## 8. How to Run
 
 ### Requirements
-* **MATLAB R2025a** (core MATLAB only; no specialized toolboxes required)
+* **MATLAB & Simulink R2025a** (Simulink needed only for `Simulink_Model/microgrid_model.slx`; `MATLAB_Scripts/` requires core MATLAB only)
 * **Python 3.10+** with packages in [`Python_Analysis/requirements.txt`](Python_Analysis/requirements.txt) (`numpy`, `pandas`, `matplotlib`, `reportlab`)
 
 ### Repository Structure
@@ -306,16 +333,19 @@ GFM-with-EMS-for-Community-Microgrids/
 │   ├── disturbance_scenarios.m       # Scenarios 1–4 profiles
 │   ├── performance_metrics.m         # Automated frequency, RoCoF, voltage, SOC metrics
 │   └── plot_results.m                # Publication-quality PNG generator
+├── Simulink_Model/
+│   ├── microgrid_model.slx           # Executable Simulink model (ode1, dt = 5 ms)
+│   ├── build_simulink_model.m        # Reproducible model builder & verification script
+│   ├── model_description.md          # Subsystem & signal documentation
+│   └── simulink_*.png                # Exported top-level & subsystem block diagrams
 ├── Python_Analysis/
 │   ├── analyse_results.py            # Independent CSV metric verification
 │   ├── compare_controllers.py        # Side-by-side comparison table builder
 │   └── requirements.txt
-├── Simulink_Model/
-│   └── model_description.md          # Equivalent Simulink subsystem & signal spec
 ├── Results/                          # MATLAB time-series CSVs & verified summary tables
 ├── Figures/                          # 7 publication PNG figures
 └── Report/
-    └── project_report.pdf            # 8-page, 12-chapter technical research report
+    └── project_report.pdf            # 8-page, 12-chapter baseline technical report
 ```
 
 ### Execution Steps
@@ -325,7 +355,12 @@ GFM-with-EMS-for-Community-Microgrids/
    ```
    *(Or open `MATLAB_Scripts/main.m` in MATLAB and click **Run**.)*
 
-2. **Run independent Python verification and comparison tables:**
+2. **Rebuild & verify the Simulink model (optional):**
+   ```powershell
+   matlab -batch "cd('Simulink_Model'); build_simulink_model"
+   ```
+
+3. **Run independent Python verification and comparison tables:**
    ```bash
    pip install -r Python_Analysis/requirements.txt
    python Python_Analysis/analyse_results.py
@@ -334,7 +369,7 @@ GFM-with-EMS-for-Community-Microgrids/
 
 ---
 
-## 8. References
+## 9. References
 
 1. **Kundur, P.** (1994). *Power System Stability and Control*. McGraw-Hill / EPRI.
 2. **Rocabert, J., Luna, Á., Blaabjerg, F., & Rodríguez, P.** (2012). Control of Power Converters in AC Microgrids. *IEEE Transactions on Power Electronics*, 27(11), 4734–4749.

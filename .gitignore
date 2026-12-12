@@ -1,0 +1,14 @@
+# MATLAB temporary / autosave files
+*.asv
+*.m~
+
+# Python cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# OS / IDE metadata
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
